@@ -17,6 +17,10 @@ async function uploadEvent({
     );
   }
 
+  if (!process.env.OBSERVY_DEVICE_KEY) {
+    throw new Error("OBSERVY_DEVICE_KEY is not configured");
+  }
+
   const form = new FormData();
 
   form.append("station_id", stationId);
@@ -45,7 +49,10 @@ async function uploadEvent({
     `${apiUrl}/events`,
     form,
     {
-      headers: form.getHeaders(),
+      headers: {
+        ...form.getHeaders(),
+        "X-Device-Key": process.env.OBSERVY_DEVICE_KEY,
+      },
       timeout: 30000,
     }
   );

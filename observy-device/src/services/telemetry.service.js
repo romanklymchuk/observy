@@ -82,6 +82,9 @@ async function sendHeartbeat({
         payload,
         {
           timeout: 5000,
+          headers: {
+            "X-Device-Key": process.env.OBSERVY_DEVICE_KEY,
+          },
         }
       );
 

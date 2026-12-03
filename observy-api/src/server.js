@@ -1,3 +1,4 @@
+const { deviceAuth } = require("./middleware/deviceAuth");
 const { classifyImage } = require("./ai/classifier");
 const express = require("express");
 const station = require("./config/station");
@@ -47,7 +48,15 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 15 * 1024 * 1024,
+    files: 2,
+    fields: 20,
+    parts: 22,
+  },
+});
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "observy-api" });
@@ -63,6 +72,7 @@ app.post("/stations", (req, res) => {
 
 app.post(
   "/stations/:stationId/heartbeat",
+  deviceAuth,
   (req, res) => {
     const {
       stationId,
@@ -153,6 +163,7 @@ app.get(
 
 app.post(
   "/events",
+  deviceAuth,
   upload.fields([
     { name: "photo", maxCount: 1 },
     { name: "audio", maxCount: 1 },
@@ -197,6 +208,26 @@ app.get("/feed", (req, res) => {
   const events = readEvents();
   res.json(toFeed(events));
 });
+
+// Convert rejected uploads into explicit client errors.
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+
+    return res.status(tooLarge ? 413 : 400).json({
+      error: tooLarge
+        ? "Payload Too Large"
+        : "Invalid multipart upload",
+      code: err.code,
+    });
+  }
+
+  console.error("Unhandled API error:", err);
+  return res.status(500).json({
+    error: "Internal Server Error",
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`Observy API running on http://localhost:${PORT}`);
 });
