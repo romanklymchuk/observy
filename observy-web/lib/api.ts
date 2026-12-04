@@ -1,15 +1,13 @@
-import { Moment } from "@/types/moment";
+import type { Moment } from "@/types/moment";
 
-const API_URL = "http://localhost:4000";
+const API_URL = process.env.API_INTERNAL_URL || "http://localhost:4000";
 
 export async function getMoments(): Promise<Moment[]> {
-  const res = await fetch(`${API_URL}/feed`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
+  try {
+    const res = await fetch(`${API_URL}/feed`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return res.json();
+  } catch {
     return [];
   }
-
-  return res.json();
 }

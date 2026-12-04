@@ -1,0 +1,50 @@
+services:
+  api:
+    build: ./observy-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      OBSERVY_DEVICE_KEY: ${OBSERVY_DEVICE_KEY:?Set OBSERVY_DEVICE_KEY in .env}
+    volumes:
+      - observy_data:/app/data
+      - observy_uploads:/app/uploads
+    expose:
+      - "4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:4000/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  web:
+    build: ./observy-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "3000"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      OBSERVY_DOMAIN: ${OBSERVY_DOMAIN:?Set OBSERVY_DOMAIN in .env}
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  observy_data:
+  observy_uploads:
+  caddy_data:
+  caddy_config:
