@@ -20,9 +20,38 @@ const PORT = process.env.PORT || 4000;
 
 const DB_PATH = path.join(__dirname, "../data/events.json");
 
+// Global per-route limits for the single-instance Alpha.
+function rateLimit(limit) {
+  let count = 0;
+  let reset = 0;
+  return (req, res, next) => {
+    const now = Date.now();
+    if (now >= reset) {
+      count = 0;
+      reset = now + 60000;
+    }
+    if (count >= limit) {
+      res.set("Retry-After", String(Math.max(1, Math.ceil((reset - now) / 1000))));
+      return res.status(429).json({ error: "Too Many Requests" });
+    }
+    count++;
+    next();
+  };
+}
+const uploadLimit = rateLimit(30);
+const heartbeatLimit = rateLimit(60);
+const readLimit = rateLimit(120);
+// Limit all requests before parsing request bodies, including invalid keys.
+const writeLimit = rateLimit(120);
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  if (req.method === "POST") return writeLimit(req, res, next);
+  next();
+});
+
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", (req, res, next) => {
+app.use("/uploads", readLimit, (req, res, next) => {
   if (!/^\/(photos\/[^/]+\.jpe?g|audio\/[^/]+\.wav)$/i.test(req.path)) {
     return res.sendStatus(404);
   }
@@ -94,7 +123,7 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "observy-api" });
 });
 
-app.post("/stations", (req, res) => {
+app.post("/stations", deviceAuth, (req, res) => {
   res.status(201).json({
     id: station.id,
     name: req.body.name || station.name,
@@ -104,6 +133,7 @@ app.post("/stations", (req, res) => {
 
 app.post(
   "/stations/:stationId/heartbeat",
+  heartbeatLimit,
   deviceAuth,
   (req, res) => {
     const {
@@ -174,6 +204,7 @@ app.post(
 
 app.get(
   "/stations/:stationId/status",
+  readLimit,
   (req, res) => {
     const status =
       getStationStatus(
@@ -195,6 +226,7 @@ app.get(
 
 app.post(
   "/events",
+  uploadLimit,
   deviceAuth,
   upload.fields([
     { name: "photo", maxCount: 1 },
@@ -248,10 +280,10 @@ app.post(
     }
   }
 );
-app.get("/events", (req, res) => {
+app.get("/events", readLimit, (req, res) => {
   res.json(readEvents());
 });
-app.get("/feed", (req, res) => {
+app.get("/feed", readLimit, (req, res) => {
   const events = readEvents();
   res.json(toFeed(events));
 });
