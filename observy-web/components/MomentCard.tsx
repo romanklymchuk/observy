@@ -20,11 +20,11 @@ function formatDate(date: string) {
 
 export default function MomentCard({ moment }: Props) {
   const photo = moment.photo
-    ? `http://localhost:4000${moment.photo}`
-    : "/demo/great-tit.jpg";
+    ? moment.photo
+    : "/demo/great-tit.jpeg";
 
   const audio = moment.audio
-    ? `http://localhost:4000${moment.audio}`
+    ? moment.audio
     : undefined;
 
   return (
