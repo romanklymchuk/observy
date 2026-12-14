@@ -26,4 +26,11 @@ Generate one persistent observation ID and UTC capture time before enqueueing. K
 
 Start with local recording and manual review. Sample ordinary visits too, so missed events can be estimated. A future filter may flag unusual swallowing or regurgitation for review. A flag cannot establish disease. Keep paid inference disabled during the pilot.
 
-Reserve independent feed and tray-cover actuators. A local controller owns motion. On an alert inhibit dispensing, wait for independently verified clearance and allow closure only while clear. Unknown occupancy or a fault blocks motion. Stop on obstruction. Persist quarantine across reboot and require manual clearance after cleaning. Cloud predictions cannot directly drive either actuator.
+Reserve independent feed and tray-cover actuators. A local controller owns motion. On an owner-approved pause inhibit dispensing, wait for independently verified clearance and allow closure only while clear. Unknown occupancy or a fault blocks motion. Stop on obstruction. Persist quarantine across reboot and require manual clearance after cleaning. Cloud predictions cannot directly drive either actuator.
+
+## Planned interfaces
+
+- Keep camera, microphone, temperature and humidity behind device adapters. The owner reports having the audio and environmental hardware. Validate each input independently. Add feed level, power metering and independent presence sensing. Represent missing readings as unavailable.
+- Store visit ID, station pseudonym, UTC time, coverage, sensor availability and a private clip reference. Keep owner annotations separate from versioned model suggestions. Allow unknown identity and uncertain matches across visits.
+- Start with manual review. A future recommendation shows the relevant clip and uncertainty. Publish numerical probabilities only after calibration. The owner decides whether to pause. Optional automation must retain local safety checks. During the pilot an alert alone never moves a servo.
+- Separate private storage from research export. Check sharing permissions and remove precise locations before release. Track consent separately for model training.

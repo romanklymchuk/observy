@@ -14,3 +14,5 @@ The [hardware log](observy-device/HARDWARE_STATUS.md) records prior camera and L
 ## Pilot record
 
 For each supervised run record revision, hours, usable Wh, mean W, visits, missing or duplicate events, maximum queue depth, disk growth and reset count. Keep raw clips and location data private. No field measurements are recorded here yet.
+
+See [product direction](VISION.md) and [pilot decisions](docs/decisions/001-field-pilot.md). These describe intended features. The next engineering task remains timestamp preservation.

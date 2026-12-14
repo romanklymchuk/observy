@@ -4,6 +4,7 @@ A garden bird observation station built around a Raspberry Pi Zero 2 W and a sta
 
 | Start here | Use it to |
 | --- | --- |
+| [Vision](VISION.md) | Understand the family experience, research goals and campaign concept |
 | [Project status](PROJECT_STATUS.md) | Check the branch, evidence and next task |
 | [Architecture](ARCHITECTURE.md) | Trace an observation from capture to the web feed |
 | [Roadmap](ROADMAP.md) | Find acceptance checks for each milestone |
