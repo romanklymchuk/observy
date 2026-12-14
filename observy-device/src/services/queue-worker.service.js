@@ -86,7 +86,7 @@ async function processQueue({
           capturedAt:
             observation.capturedAt,
 
-          traceId,
+          traceId: traceId || queueId,
         });
 
       removeObservation(queueId);

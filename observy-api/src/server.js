@@ -57,7 +57,7 @@ app.use("/uploads", readLimit, (req, res, next) => {
   }
   res.setHeader("X-Content-Type-Options", "nosniff");
   next();
-}, express.static("uploads", { dotfiles: "deny" }));
+}, express.static(path.join(__dirname, "../uploads"), { dotfiles: "deny" }));
 
 fs.mkdirSync(path.join(__dirname, "../data"), { recursive: true });
 fs.mkdirSync(path.join(__dirname, "../uploads/photos"), { recursive: true });
@@ -240,38 +240,53 @@ app.post(
       if (!staged.length) return res.status(400).json({ error: "Media required" });
       if (!staged.every(validMedia)) return res.status(415).json({ error: "Invalid media format" });
 
+      const stationId = req.body.station_id || station.id;
+      const observationId = req.body.observation_id;
+      if (typeof stationId !== "string" ||
+          (observationId !== undefined &&
+            (typeof observationId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(observationId)))) {
+        return res.status(400).json({ error: "Invalid station or observation ID" });
+      }
+
+      const photo = staged.find(file => file.fieldname === "photo");
+      const ai = photo
+        ? await classifyImage(photo.path)
+        : { species: "Unknown Visitor", confidence: null };
+
+      // Single-process JSON store. Keep lookup through commit synchronous.
+      const events = readEvents();
+      if (observationId) {
+        const prior = events.find(event =>
+          event.station_id === stationId && event.observation_id === observationId
+        );
+        if (prior) return res.status(200).json(prior);
+      }
+
       for (const file of staged) published.push(publishMedia(file));
       const photoFile = published.find(file => file.fieldname === "photo");
       const audioFile = published.find(file => file.fieldname === "audio");
 
-    const ai = photoFile
-      ? await classifyImage(photoFile.path)
-      : {
-          species: "Unknown Visitor",
-          confidence: null,
-        };
+      const event = {
+        id: uuidv4(),
+        species: ai.species,
+        confidence: ai.confidence,
+        scientific_name: ai.scientificName,
+        family: ai.family,
+        station_id: stationId,
+        observation_id: observationId,
+        captured_at: req.body.captured_at || new Date().toISOString(),
+        temperature: req.body.temperature ? Number(req.body.temperature) : null,
+        humidity: req.body.humidity ? Number(req.body.humidity) : null,
+        photo_url: photoFile ? `/uploads/photos/${photoFile.filename}` : null,
+        audio_url: audioFile ? `/uploads/audio/${audioFile.filename}` : null,
+        created_at: new Date().toISOString(),
+      };
 
-    const event = {
-      id: uuidv4(),
-      species: ai.species,
-      confidence: ai.confidence,
-      scientific_name: ai.scientificName,
-      family: ai.family,
-      station_id: req.body.station_id || station.id,
-      captured_at: req.body.captured_at || new Date().toISOString(),
-      temperature: req.body.temperature ? Number(req.body.temperature) : null,
-      humidity: req.body.humidity ? Number(req.body.humidity) : null,
-      photo_url: photoFile ? `/uploads/photos/${photoFile.filename}` : null,
-      audio_url: audioFile ? `/uploads/audio/${audioFile.filename}` : null,
-      created_at: new Date().toISOString(),
-    };
+      events.unshift(event);
+      writeEvents(events);
 
-    const events = readEvents();
-    events.unshift(event);
-    writeEvents(events);
-
-    committed = true;
-    res.status(201).json(event);
+      committed = true;
+      res.status(201).json(event);
     } finally {
       for (const file of staged) fs.rmSync(file.path, { force: true });
       if (!committed) {
@@ -307,6 +322,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log(`Observy API running on http://localhost:${PORT}`);
 });
+
+module.exports = app;

@@ -4,6 +4,8 @@ const FormData = require("form-data");
 
 async function uploadEvent({
   apiUrl,
+  traceId,
+  capturedAt,
   stationId,
   photoPath,
   audioPath,
@@ -24,7 +26,8 @@ async function uploadEvent({
   const form = new FormData();
 
   form.append("station_id", stationId);
-  form.append("captured_at", new Date().toISOString());
+  if (traceId) form.append("observation_id", traceId);
+  form.append("captured_at", capturedAt || new Date().toISOString());
   form.append("temperature", String(temperature));
   form.append("humidity", String(humidity));
   form.append("duration_sec", String(durationSec));
