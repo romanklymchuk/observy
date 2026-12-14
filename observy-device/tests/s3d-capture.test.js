@@ -43,7 +43,9 @@ test("camera succeeds when microphone fails", async () => {
       birdDetected: false,
     });
 
-    upload.uploadEvent = async ({ photoPath, audioPath }) => {
+    upload.uploadEvent = async ({ photoPath, audioPath, traceId, capturedAt }) => {
+      assert.match(traceId, /^obs_/);
+      assert.equal(new Date(capturedAt).toISOString(), capturedAt);
       assert.equal(photoPath, "/tmp/observy-test/frame-001.jpg");
       assert.equal(audioPath, undefined);
       return { id: "s3d-degraded-test" };

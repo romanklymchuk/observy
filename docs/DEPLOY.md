@@ -50,3 +50,27 @@ Do not run `docker compose down -v` without a deliberate restore plan.
   are not yet complete. Restrict who knows the device key.
 - API uses JSON files, suitable for limited single-instance alpha only.
 - Docker builds and HTTPS have not yet been verified on an actual VPS.
+
+## Delivery contract and offline checks
+
+Upgrade the API before devices. A capture cycle sends its stable trace ID as
+`observation_id` and its UTC start time as `captured_at`. A retry within the
+same station returns the original record (200 instead of 201). First write
+wins, even if a later payload differs. Never recycle IDs. Legacy clients
+without an ID still create one event per request. Existing records without
+IDs cannot be matched retroactively. This relies on one API process and
+retention of the JSON record. Use a database uniqueness constraint before
+scaling to multiple writers.
+
+From a separate test checkout with Node 24 on Linux:
+
+```sh
+npm ci --prefix observy-api --ignore-scripts
+npm ci --prefix observy-device --ignore-scripts
+OBSERVY_DEVICE_KEY=offline-test node --test observy-device/tests/*.test.js tests/delivery.test.cjs
+```
+
+The integration test uses temporary storage, loopback, a synthetic JPEG
+signature fixture and simulated clock advances. It exercises queue replay,
+rate limiting and a copy of idle API data restored into a second instance.
+This does not verify live backups or power-loss recovery during a write.

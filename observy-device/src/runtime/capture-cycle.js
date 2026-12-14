@@ -522,6 +522,8 @@ async function runCaptureCycle({
 
     try {
       event = await uploadEvent({
+        traceId: observationContext.traceId,
+        capturedAt: observationContext.observationStartedAt,
         apiUrl,
         stationId,
         photoPath:
