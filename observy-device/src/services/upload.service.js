@@ -57,9 +57,17 @@ async function uploadEvent({
         "X-Device-Key": process.env.OBSERVY_DEVICE_KEY,
       },
       timeout: 30000,
+      maxRedirects: 0,
     }
   );
 
+  // A proxy may return a successful HTML page instead of an event.
+  const event = response.data;
+  if (typeof event?.id !== "string" || !event.id ||
+      (event.observation_id != null && event.observation_id !== traceId) ||
+      (event.station_id != null && event.station_id !== stationId)) {
+    throw new Error("Invalid observation acknowledgement");
+  }
   console.log("✅ Event uploaded");
 
   return response.data;

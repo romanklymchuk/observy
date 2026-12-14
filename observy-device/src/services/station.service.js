@@ -11,7 +11,11 @@ async function ensureStation({
   const response = await axios.post(`${apiUrl}/stations`, {
     id: stationId,
     name: stationName,
-    location: locationName,
+    locationName,
+  }, {
+    timeout: 5000,
+    maxRedirects: 0,
+    headers: { "X-Device-Key": process.env.OBSERVY_DEVICE_KEY },
   });
 
   console.log(

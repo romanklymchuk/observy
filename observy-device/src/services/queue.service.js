@@ -85,11 +85,14 @@ function copyMediaFile({
 }
 
 function writeQueueItem(item) {
-  fs.writeFileSync(
-    getMetadataPath(item.queueId),
-    JSON.stringify(item, null, 2),
-    "utf8"
-  );
+  const target = getMetadataPath(item.queueId);
+  const temporary = target + ".tmp";
+  try {
+    fs.writeFileSync(temporary, JSON.stringify(item, null, 2), "utf8");
+    fs.renameSync(temporary, target);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }
 
 function readQueueItem(queueId) {
