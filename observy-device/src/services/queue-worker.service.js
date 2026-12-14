@@ -147,7 +147,29 @@ async function processQueue({
   return result;
 }
 
+// Poll independently of camera triggers. Schedule only after the last pass
+// finishes so a slow connection cannot create overlapping queue consumers.
+function startQueueRecovery({ apiUrl, logger, intervalMs = 15000 }) {
+  let stopped = false;
+  let timer;
+  async function poll() {
+    try {
+      await processQueue({ apiUrl, logger, maxItems: 5 });
+    } catch (error) {
+      logger?.warn("runtime.queue.recovery.failed", { message: error.message });
+    } finally {
+      if (!stopped) timer = setTimeout(poll, intervalMs);
+    }
+  }
+  void poll();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
 module.exports = {
+  startQueueRecovery,
   processQueue,
   calculateBackoffMs,
   isRetryDue,

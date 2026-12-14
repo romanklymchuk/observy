@@ -24,7 +24,7 @@ const {
 } = require("./services/health.service");
 
 const {
-  processQueue,
+  startQueueRecovery,
 } = require("./services/queue-worker.service");
 
 const {
@@ -81,6 +81,7 @@ async function main() {
     maxCycles === 0;
 
   let completedCycles = 0;
+  let stopRecovery;
 
   try {
     stateMachine.transition(
@@ -103,11 +104,10 @@ async function main() {
         locationName: LOCATION_NAME,
       });
     } catch (error) {
-      const networkUnavailable =
-        error?.code === "ECONNREFUSED" ||
-        error?.cause?.code === "ECONNREFUSED" ||
-        error?.code === "ENOTFOUND" ||
-        error?.code === "ETIMEDOUT";
+      const networkUnavailable = [
+        "ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "EAI_AGAIN",
+        "ENETUNREACH", "EHOSTUNREACH", "ECONNRESET", "ECONNABORTED",
+      ].includes(error?.code ?? error?.cause?.code);
 
       if (!networkUnavailable) {
         throw error;
@@ -205,65 +205,10 @@ async function main() {
       );
     }
 
-    console.log(
-      "🔄 Checking pending queue..."
-    );
-
-    try {
-      const queueResult =
-        await processQueue({
-          apiUrl: API_URL,
-          logger: systemLogger,
-          maxItems: 20,
-        });
-
-      systemLogger.info(
-        "runtime.queue.recovery.completed",
-        {
-          found:
-            queueResult.found,
-
-          uploaded:
-            queueResult.uploaded,
-
-          failed:
-            queueResult.failed,
-        }
-      );
-
-      if (
-        queueResult.found > 0
-      ) {
-        console.log(
-          `📦 Queue recovery: ` +
-          `${queueResult.uploaded}/${queueResult.found} delivered`
-        );
-      } else {
-        console.log(
-          "✅ Queue recovery: nothing pending"
-        );
-      }
-    } catch (error) {
-      systemLogger.warn(
-        "runtime.queue.recovery.failed",
-        {
-          errorName:
-            error?.name,
-
-          errorMessage:
-            error?.message,
-
-          errorCode:
-            error?.code ??
-            error?.cause?.code ??
-            null,
-        }
-      );
-
-      console.warn(
-        "🟠 Queue recovery failed — runtime will continue"
-      );
-    }
+    stopRecovery = startQueueRecovery({
+      apiUrl: API_URL,
+      logger: systemLogger,
+    });
 
     stateMachine.transition(
       STATES.READY
@@ -391,6 +336,8 @@ async function main() {
     });
 
     process.exitCode = 1;
+  } finally {
+    stopRecovery?.();
   }
 }
 

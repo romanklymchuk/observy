@@ -22,6 +22,10 @@ test('offline delivery survives restart and lost acknowledgement', async t => {
   t.after(() => server.close());
   await once(server, 'listening');
   const apiUrl = 'http://127.0.0.1:' + server.address().port;
+  const { ensureStation } = require(path.join(services, 'station.service'));
+  const registered = await ensureStation({ apiUrl, stationId: 'observy-alpha-01',
+    stationName: 'Pilot', locationName: 'Fixture' });
+  assert.equal(registered.locationName, 'Fixture');
   const photoPath = path.join(dir, 'bird.jpg');
   fs.writeFileSync(photoPath, Buffer.from([255,216,255,224,255,217]));
   const visit = { stationId: 'garden', traceId: 'obs_123', photoPath,
